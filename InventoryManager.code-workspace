@@ -1,0 +1,53 @@
+{
+  // This file opens BOTH the Backend and Frontend in ONE VS Code window.
+  // HOW TO USE: Double-click "InventoryManager.code-workspace"
+  //             OR: File → Open Workspace from File → select this file
+  "folders": [
+    {
+      "name": "📦 Backend  (ASP.NET Core API)",
+      "path": "./Backend"
+    },
+    {
+      "name": "🌐 Frontend (HTML / CSS / JS)",
+      "path": "./Frontend"
+    }
+  ],
+  "settings": {
+    "editor.fontSize": 14,
+    "editor.tabSize": 4,
+    "editor.formatOnSave": true,
+    "editor.wordWrap": "on",
+    "files.autoSave": "onFocusChange",
+    "explorer.compactFolders": false,
+    // Recommended extensions will be suggested automatically
+    "extensions.ignoreRecommendations": false
+  },
+  "extensions": {
+    "recommendations": [
+      "ms-dotnettools.csharp",
+      "ms-dotnettools.csdevkit",
+      "ritwickdey.LiveServer",
+      "formulahendry.dotnet-test-explorer",
+      "humao.rest-client"
+    ]
+  },
+  "launch": {
+    "version": "0.2.0",
+    "configurations": [
+      {
+        "name": "▶ Run Backend API",
+        "type": "coreclr",
+        "request": "launch",
+        "preLaunchTask": "build",
+        "program": "${workspaceFolder:📦 Backend  (ASP.NET Core API)}/bin/Debug/net8.0/InventoryManager.dll",
+        "args": [],
+        "cwd": "${workspaceFolder:📦 Backend  (ASP.NET Core API)}",
+        "stopAtEntry": false,
+        "env": {
+          "ASPNETCORE_ENVIRONMENT": "Development",
+          "ASPNETCORE_URLS": "http://localhost:5000"
+        }
+      }
+    ]
+  }
+}

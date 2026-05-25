@@ -1,0 +1,548 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Add / Edit Product</title>
+
+  <!--
+    THIS PAGE DOES TWO THINGS:
+    • form.html          → Add a new product  (POST)
+    • form.html?id=3     → Edit product #3    (PUT)
+    The JavaScript below reads the URL to decide which mode to use.
+  -->
+
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+
+  <style>
+    /* ===================================================
+       SAME BASE STYLES as index.html
+    =================================================== */
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      font-family: 'Poppins', sans-serif;
+      background: #f0f4f8;
+      color: #1e293b;
+      min-height: 100vh;
+    }
+
+    /* ── Navbar ───────────────────────────────────────── */
+    .navbar {
+      background: #2563eb; color: white;
+      padding: 0 30px; height: 62px;
+      display: flex; align-items: center; justify-content: space-between;
+      box-shadow: 0 2px 10px rgba(37,99,235,0.3);
+      position: sticky; top: 0; z-index: 100;
+    }
+    .navbar-brand { font-size: 1.15rem; font-weight: 700; color: white; display: flex; align-items: center; gap: 8px; }
+    .navbar-links { display: flex; gap: 6px; }
+    .navbar-links a {
+      color: rgba(255,255,255,0.85); padding: 7px 14px; border-radius: 8px;
+      font-size: 0.875rem; font-weight: 500; text-decoration: none; transition: background 0.15s;
+    }
+    .navbar-links a:hover  { background: rgba(255,255,255,0.15); color: white; }
+    .navbar-links a.active { background: rgba(255,255,255,0.2);  color: white; }
+
+    /* ── Page Container ───────────────────────────────── */
+    .container { max-width: 680px; margin: 0 auto; padding: 28px 20px 60px; }
+
+    /* ── Breadcrumb navigation ────────────────────────── */
+    .breadcrumb {
+      display: flex; align-items: center; gap: 6px;
+      font-size: 0.8rem; color: #94a3b8; margin-bottom: 18px;
+    }
+    .breadcrumb a { color: #2563eb; text-decoration: none; }
+    .breadcrumb a:hover { text-decoration: underline; }
+
+    /* ── Form Card ────────────────────────────────────── */
+    .form-card {
+      background: white;
+      border-radius: 16px;
+      padding: 36px;
+      box-shadow: 0 2px 14px rgba(0,0,0,0.08);
+    }
+
+    .form-card-title {
+      font-size: 1.35rem; font-weight: 700; color: #0f172a;
+      display: flex; align-items: center; gap: 10px; margin-bottom: 6px;
+    }
+
+    .mode-pill {
+      font-size: 0.7rem; font-weight: 600;
+      padding: 3px 10px; border-radius: 20px;
+    }
+    .pill-new  { background: #dcfce7; color: #15803d; }
+    .pill-edit { background: #dbeafe; color: #1d4ed8; }
+
+    .form-subtitle {
+      font-size: 0.83rem; color: #64748b; margin-bottom: 28px;
+    }
+
+    /* ── Form Groups ──────────────────────────────────── */
+    .form-group { margin-bottom: 20px; }
+
+    /* Two columns side by side */
+    .form-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+      margin-bottom: 20px;
+    }
+    @media (max-width: 520px) { .form-row { grid-template-columns: 1fr; } }
+
+    /* Label */
+    label {
+      display: block;
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: #374151;
+      margin-bottom: 6px;
+    }
+    label .req   { color: #dc2626; margin-left: 2px; }
+    label .hint  { font-weight: 400; color: #94a3b8; font-size: 0.75rem; margin-left: 4px; }
+
+    /* Input / Select / Textarea */
+    input[type="text"],
+    input[type="number"],
+    select,
+    textarea {
+      width: 100%;
+      padding: 11px 14px;
+      border: 1.5px solid #e2e8f0;
+      border-radius: 9px;
+      font-family: 'Poppins', sans-serif;
+      font-size: 0.875rem;
+      color: #1e293b;
+      background: #fff;
+      outline: none;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+
+    input:focus, select:focus, textarea:focus {
+      border-color: #2563eb;
+      box-shadow: 0 0 0 3px rgba(37,99,235,0.1);
+    }
+
+    /* Red border on invalid fields */
+    .field-error {
+      border-color: #dc2626 !important;
+      box-shadow: 0 0 0 3px rgba(220,38,38,0.1) !important;
+    }
+
+    textarea { resize: vertical; min-height: 88px; }
+
+    /* ── Inline validation error message ──────────────── */
+    .err-msg {
+      display: none;           /* hidden by default */
+      font-size: 0.75rem;
+      color: #dc2626;
+      margin-top: 5px;
+      padding-left: 2px;
+    }
+    .err-msg.show { display: block; }
+
+    /* ── Char counter for description ─────────────────── */
+    .char-counter {
+      font-size: 0.72rem; color: #94a3b8; text-align: right; margin-top: 4px;
+    }
+
+    /* ── Divider ──────────────────────────────────────── */
+    .divider { border: none; border-top: 1px solid #f1f5f9; margin: 24px 0; }
+
+    /* ── Form Action Buttons ──────────────────────────── */
+    .form-actions {
+      display: flex; gap: 10px; align-items: center; flex-wrap: wrap;
+    }
+
+    .btn {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 10px 22px; border-radius: 9px;
+      font-family: 'Poppins', sans-serif; font-size: 0.875rem;
+      font-weight: 500; cursor: pointer; border: none;
+      text-decoration: none; transition: all 0.15s;
+    }
+    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+    .btn-blue   { background: #2563eb; color: white; box-shadow: 0 2px 8px rgba(37,99,235,0.3); }
+    .btn-blue:hover:not(:disabled)  { background: #1d4ed8; }
+    .btn-gray   { background: #f1f5f9; color: #374151; }
+    .btn-gray:hover { background: #e2e8f0; }
+
+    /* ── Loading overlay (for edit mode data fetch) ───── */
+    #pageLoader {
+      background: white; border-radius: 16px; padding: 60px 20px;
+      text-align: center; color: #64748b; font-size: 0.875rem;
+      box-shadow: 0 2px 14px rgba(0,0,0,0.08); display: none;
+    }
+    .spinner {
+      display: inline-block; width: 22px; height: 22px;
+      border: 3px solid #e2e8f0; border-top-color: #2563eb;
+      border-radius: 50%; animation: spin 0.7s linear infinite;
+      vertical-align: middle; margin-right: 8px;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* ── Toast ────────────────────────────────────────── */
+    #toast {
+      position: fixed; bottom: 28px; right: 28px;
+      padding: 13px 22px; border-radius: 10px; font-size: 0.875rem;
+      font-weight: 500; color: white; z-index: 9999; display: none;
+      min-width: 220px; box-shadow: 0 6px 24px rgba(0,0,0,0.18);
+    }
+    .toast-ok  { background: #16a34a; }
+    .toast-err { background: #dc2626; }
+  </style>
+</head>
+<body>
+
+<!-- ── Navbar ─────────────────────────────────────────────── -->
+<nav class="navbar">
+  <div class="navbar-brand">📦 <span>Inventory Manager</span></div>
+  <div class="navbar-links">
+    <a href="index.html">🏠 Products</a>
+    <a href="form.html" class="active" id="navFormLink">➕ Add Product</a>
+  </div>
+</nav>
+
+<div id="toast"></div>
+
+<!-- ── Page Container ─────────────────────────────────────── -->
+<div class="container">
+
+  <!-- Breadcrumb -->
+  <div class="breadcrumb">
+    <a href="index.html">← All Products</a>
+    <span>/</span>
+    <span id="breadcrumbLabel">Add Product</span>
+  </div>
+
+  <!-- Loading state shown while fetching product data (edit mode) -->
+  <div id="pageLoader">
+    <span class="spinner"></span> Loading product data…
+  </div>
+
+  <!-- ── THE FORM ──────────────────────────────────────────── -->
+  <div class="form-card" id="formCard">
+
+    <!-- Title changes based on Add vs Edit mode -->
+    <div class="form-card-title">
+      <span id="cardTitle">Add New Product</span>
+      <span class="mode-pill pill-new" id="modePill">NEW</span>
+    </div>
+    <p class="form-subtitle" id="cardSubtitle">
+      Fill in the details below. Fields marked with <span style="color:#dc2626">*</span> are required.
+    </p>
+
+    <form id="productForm" novalidate>
+
+      <!-- Hidden field stores the ID when editing -->
+      <input type="hidden" id="productId" />
+
+      <!-- ── Product Name ──────────────────────────── -->
+      <div class="form-group">
+        <label for="name">
+          Product Name <span class="req">*</span>
+          <span class="hint">max 100 characters</span>
+        </label>
+        <input
+          type="text"
+          id="name"
+          placeholder="e.g. Wireless Mouse"
+          maxlength="100"
+          autocomplete="off"
+        />
+        <div class="err-msg" id="err-name">⚠ Product name is required.</div>
+      </div>
+
+      <!-- ── Category  +  Price  (side by side) ───── -->
+      <div class="form-row">
+        <div>
+          <label for="category">Category <span class="req">*</span></label>
+          <select id="category">
+            <option value="">— Select —</option>
+            <option value="Electronics">Electronics</option>
+            <option value="Furniture">Furniture</option>
+            <option value="Lifestyle">Lifestyle</option>
+            <option value="Clothing">Clothing</option>
+            <option value="Food">Food</option>
+            <option value="Books">Books</option>
+            <option value="Sports">Sports</option>
+            <option value="Other">Other</option>
+          </select>
+          <div class="err-msg" id="err-category">⚠ Please choose a category.</div>
+        </div>
+
+        <div>
+          <label for="price">
+            Price (USD) <span class="req">*</span>
+          </label>
+          <input
+            type="number"
+            id="price"
+            placeholder="0.00"
+            min="0.01"
+            max="999999"
+            step="0.01"
+          />
+          <div class="err-msg" id="err-price">⚠ Enter a valid price greater than $0.</div>
+        </div>
+      </div>
+
+      <!-- ── Stock Quantity ────────────────────────── -->
+      <div class="form-group">
+        <label for="stockQuantity">
+          Stock Quantity <span class="req">*</span>
+          <span class="hint">number of units available</span>
+        </label>
+        <input
+          type="number"
+          id="stockQuantity"
+          placeholder="0"
+          min="0"
+          step="1"
+        />
+        <div class="err-msg" id="err-stockQuantity">⚠ Stock quantity is required (0 or more).</div>
+      </div>
+
+      <!-- ── Description (optional) ───────────────── -->
+      <div class="form-group">
+        <label for="description">
+          Description
+          <span class="hint">optional, max 300 characters</span>
+        </label>
+        <textarea
+          id="description"
+          placeholder="Brief description of the product…"
+          maxlength="300"
+        ></textarea>
+        <div class="char-counter"><span id="charCount">0</span> / 300</div>
+      </div>
+
+      <hr class="divider" />
+
+      <!-- ── Buttons ───────────────────────────────── -->
+      <div class="form-actions">
+        <!-- Submit button text changes based on mode -->
+        <button type="submit" class="btn btn-blue" id="submitBtn">
+          ✅ Add Product
+        </button>
+
+        <button type="button" class="btn btn-gray" onclick="resetForm()">
+          🔄 Reset
+        </button>
+
+        <a href="index.html" class="btn btn-gray" style="margin-left: auto;">
+          ✕ Cancel
+        </a>
+      </div>
+
+    </form>
+  </div>
+
+</div><!-- /container -->
+
+
+<!-- ╔══════════════════════════════════════════════════════════╗
+     ║  JAVASCRIPT                                              ║
+     ╚══════════════════════════════════════════════════════════╝ -->
+<script>
+
+  /* ── Config ─────────────────────────────────────── */
+  const API = 'http://localhost:5000/api/products';
+
+  // Read ?id= from the URL to decide Add vs Edit mode
+  // Examples:
+  //   form.html        → editId = null  → ADD mode
+  //   form.html?id=3   → editId = "3"   → EDIT mode
+  const editId    = new URLSearchParams(window.location.search).get('id');
+  const isEditing = editId !== null;
+
+  /* ── On page load ─────────────────────────────────── */
+  document.addEventListener('DOMContentLoaded', function () {
+
+    // Live character counter for the description textarea
+    document.getElementById('description').addEventListener('input', function () {
+      document.getElementById('charCount').textContent = this.value.length;
+    });
+
+    // Clear error styling as user types in required fields
+    ['name', 'category', 'price', 'stockQuantity'].forEach(id => {
+      const el = document.getElementById(id);
+      el.addEventListener('input',  () => clearErr(id));
+      el.addEventListener('change', () => clearErr(id));
+    });
+
+    // If editing, switch UI to edit mode and load data
+    if (isEditing) {
+      applyEditMode();
+      fetchProductData();
+    }
+
+    // Attach form submit handler
+    document.getElementById('productForm').addEventListener('submit', handleSubmit);
+  });
+
+  /* ── Switch the page to EDIT mode ────────────────── */
+  function applyEditMode() {
+    document.title                                          = 'Edit Product';
+    document.getElementById('cardTitle').textContent        = 'Edit Product';
+    document.getElementById('modePill').textContent         = 'EDITING';
+    document.getElementById('modePill').className           = 'mode-pill pill-edit';
+    document.getElementById('cardSubtitle').textContent     = 'Update the product details and click Save Changes.';
+    document.getElementById('submitBtn').textContent        = '💾 Save Changes';
+    document.getElementById('breadcrumbLabel').textContent  = 'Edit Product';
+    document.getElementById('navFormLink').textContent      = '✏️ Edit Product';
+  }
+
+  /* ── Fetch the product data to pre-fill the form ── */
+  async function fetchProductData() {
+    // Show loading, hide form
+    document.getElementById('pageLoader').style.display = 'block';
+    document.getElementById('formCard').style.display   = 'none';
+
+    try {
+      // GET /api/products/{id}
+      const res = await fetch(`${API}/${editId}`);
+      if (!res.ok) throw new Error(`Product ID ${editId} not found`);
+
+      const p = await res.json();
+
+      // Fill every form field with the existing product values
+      document.getElementById('productId').value       = p.id;
+      document.getElementById('name').value            = p.name;
+      document.getElementById('category').value        = p.category;
+      document.getElementById('price').value           = p.price;
+      document.getElementById('stockQuantity').value   = p.stockQuantity;
+      document.getElementById('description').value     = p.description || '';
+      document.getElementById('charCount').textContent = (p.description || '').length;
+
+    } catch (err) {
+      toast('❌ Failed to load: ' + err.message, 'err');
+      setTimeout(() => window.location.href = 'index.html', 2000);
+      return;
+    }
+
+    // Hide loading, show form
+    document.getElementById('pageLoader').style.display = 'none';
+    document.getElementById('formCard').style.display   = 'block';
+  }
+
+  /* ── VALIDATE the form before submitting ─────────── */
+  // Returns true if everything is valid, false if there are errors
+  function validate() {
+    let ok = true;
+
+    const name = document.getElementById('name').value.trim();
+    if (!name) { showErr('name'); ok = false; }
+
+    const category = document.getElementById('category').value;
+    if (!category) { showErr('category'); ok = false; }
+
+    const price = parseFloat(document.getElementById('price').value);
+    if (isNaN(price) || price <= 0) { showErr('price'); ok = false; }
+
+    const stock = parseInt(document.getElementById('stockQuantity').value);
+    if (isNaN(stock) || stock < 0) { showErr('stockQuantity'); ok = false; }
+
+    return ok;
+  }
+
+  function showErr(id) {
+    document.getElementById(id).classList.add('field-error');
+    document.getElementById('err-' + id).classList.add('show');
+  }
+
+  function clearErr(id) {
+    document.getElementById(id).classList.remove('field-error');
+    const msg = document.getElementById('err-' + id);
+    if (msg) msg.classList.remove('show');
+  }
+
+  /* ── Handle form submit ───────────────────────────── */
+  async function handleSubmit(e) {
+    e.preventDefault();   // Prevent default browser form submit
+
+    // Clear old errors
+    ['name', 'category', 'price', 'stockQuantity'].forEach(clearErr);
+
+    // Stop if validation fails
+    if (!validate()) {
+      toast('⚠ Please fix the errors above.', 'err');
+      return;
+    }
+
+    // Build the data object to send to the API
+    const data = {
+      name:          document.getElementById('name').value.trim(),
+      category:      document.getElementById('category').value,
+      price:         parseFloat(document.getElementById('price').value),
+      stockQuantity: parseInt(document.getElementById('stockQuantity').value),
+      description:   document.getElementById('description').value.trim() || null
+    };
+
+    // Disable button to prevent double-click
+    const btn = document.getElementById('submitBtn');
+    btn.disabled    = true;
+    btn.textContent = isEditing ? '⏳ Saving…' : '⏳ Adding…';
+
+    try {
+
+      let res;
+
+      if (isEditing) {
+        // ── UPDATE: PUT /api/products/{id} ───────────
+        res = await fetch(`${API}/${editId}`, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(data)
+        });
+      } else {
+        // ── CREATE: POST /api/products ───────────────
+        res = await fetch(API, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(data)
+        });
+      }
+
+      if (!res.ok) {
+        const errBody = await res.text();
+        throw new Error(`Server error (${res.status}): ${errBody}`);
+      }
+
+      // Success — show message then go back to the list
+      toast(isEditing ? '✅ Product updated!' : '✅ Product added!', 'ok');
+      setTimeout(() => window.location.href = 'index.html', 1100);
+
+    } catch (err) {
+      toast('❌ ' + err.message, 'err');
+      btn.disabled    = false;
+      btn.textContent = isEditing ? '💾 Save Changes' : '✅ Add Product';
+    }
+  }
+
+  /* ── Reset the form ───────────────────────────────── */
+  function resetForm() {
+    if (isEditing) {
+      // In edit mode: reload the original data from the server
+      fetchProductData();
+    } else {
+      // In add mode: clear all fields
+      document.getElementById('productForm').reset();
+      document.getElementById('charCount').textContent = '0';
+    }
+    ['name', 'category', 'price', 'stockQuantity'].forEach(clearErr);
+  }
+
+  /* ── Toast notification helper ────────────────────── */
+  function toast(msg, type = 'ok') {
+    const el = document.getElementById('toast');
+    el.textContent = msg;
+    el.className   = 'toast-' + type;
+    el.style.display = 'block';
+    setTimeout(() => el.style.display = 'none', 3500);
+  }
+
+</script>
+</body>
+</html>
